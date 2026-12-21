@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aplicação web para analisar sequências de ADN: ORFs, composição, códons, transcrição e tradução.">
+  <title>Processamento de DNA</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <rect width="48" height="48" rx="13" fill="#1f5c45"/>
+          <path d="M15 9c0 9 18 9 18 15s-18 6-18 15" fill="none" stroke="#f8f4e9" stroke-width="3" stroke-linecap="round"/>
+          <path d="M33 9c0 9-18 9-18 15s18 6 18 15" fill="none" stroke="#e2b25c" stroke-width="3" stroke-linecap="round"/>
+          <path d="M18 15h12M17.5 24h13M18 33h12" stroke="#f8f4e9" stroke-width="2" opacity=".75"/>
+        </svg>
+        <div>
+          <h1>Processamento de DNA</h1>
+          <p class="brand-sub">Do ADN à proteína, num só painel</p>
+        </div>
+      </div>
+      <span class="badge">Projeto PDI</span>
+    </div>
+  </header>
+
+  <main id="conteudo" class="wrap layout">
+    <section class="panel controls" aria-labelledby="fonte-titulo">
+      <h2 id="fonte-titulo">1. Fonte de dados</h2>
+
+      <div class="field">
+        <label for="dataset">Conjunto de dados</label>
+        <select id="dataset" aria-describedby="dataset-ajuda"></select>
+        <p id="dataset-ajuda" class="hint">Ficheiros disponíveis na pasta DataSet/.</p>
+      </div>
+
+      <details class="generator">
+        <summary>Gerar sequência aleatória</summary>
+        <form id="form-random" class="gen-form">
+          <label for="random-length">Comprimento (bases)</label>
+          <input id="random-length" type="number" min="30" max="300000" step="10" value="6000" inputmode="numeric" required>
+          <button type="submit" class="btn btn-secondary">Gerar aleatória</button>
+        </form>
+      </details>
+
+      <details class="generator">
+        <summary>Obter do NCBI (API gratuita)</summary>
+        <form id="form-ncbi" class="gen-form">
+          <label for="ncbi-accession">Número de acesso</label>
+          <input id="ncbi-accession" type="text" value="NM_000546" spellcheck="false" autocomplete="off" aria-describedby="ncbi-ajuda" required>
+          <p id="ncbi-ajuda" class="hint">Usa o NCBI E-utilities, gratuito e sem chave. Exemplo: NM_000546 (TP53).</p>
+          <button type="submit" class="btn btn-secondary">Obter do NCBI</button>
+        </form>
+      </details>
+
+      <button id="run" class="btn btn-primary" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>
+        <span class="btn-label">Executar análise</span>
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel terminal-panel" aria-labelledby="terminal-titulo">
+      <div class="terminal-head">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h2 id="terminal-titulo">Terminal</h2>
+        <button id="clear-terminal" class="link-btn" type="button">Limpar</button>
+      </div>
+      <pre id="terminal" class="terminal" tabindex="0" role="log" aria-live="polite" aria-label="Saída da execução"></pre>
+    </section>
+
+    <section class="dashboard" aria-labelledby="painel-titulo">
+      <header class="dash-head">
+        <div>
+          <p class="eyebrow">Painel de resultados</p>
+          <h2 id="painel-titulo">Dashboard</h2>
+        </div>
+        <p id="result-name" class="result-name"></p>
+      </header>
+
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+          <circle cx="48" cy="48" r="34" fill="#eef3e6" stroke="#1f5c45" stroke-width="2.5"/>
+          <path d="M48 26c-10 8-14 18-8 28 4 7 2 12-2 16" fill="none" stroke="#2f7d5b" stroke-width="3" stroke-linecap="round"/>
+          <path d="M50 34c8 1 14 6 16 14M44 46c7 0 13 3 17 9" fill="none" stroke="#2f7d5b" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="63" cy="33" r="3" fill="#c08a2e"/>
+        </svg>
+        <h2>Sem resultados ainda</h2>
+        <p>Escolhe um conjunto de dados, gera uma sequência ou obtém uma do NCBI. Depois carrega em <strong>Executar análise</strong>.</p>
+      </div>
+
+      <div id="dashboard" hidden>
+        <div class="tabs" role="tablist" aria-label="Secções do painel">
+          <button class="tab" role="tab" id="tab-resumo" aria-controls="panel-resumo" aria-selected="true">Resumo</button>
+          <button class="tab" role="tab" id="tab-codons" aria-controls="panel-codons" aria-selected="false" tabindex="-1">Códons</button>
+          <button class="tab" role="tab" id="tab-sequencias" aria-controls="panel-sequencias" aria-selected="false" tabindex="-1">Sequências</button>
+          <button class="tab" role="tab" id="tab-proteinas" aria-controls="panel-proteinas" aria-selected="false" tabindex="-1">Proteínas</button>
+          <button class="tab" role="tab" id="tab-pesquisa" aria-controls="panel-pesquisa" aria-selected="false" tabindex="-1">Pesquisa</button>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-resumo" aria-labelledby="tab-resumo">
+          <dl class="stats" id="stats"></dl>
+          <div class="grid-2">
+            <article class="card">
+              <h3>Composição de nucleótidos</h3>
+              <div id="donut"></div>
+            </article>
+            <article class="card">
+              <h3>Aminoácidos mais frequentes</h3>
+              <div id="aa-chart"></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-codons" aria-labelledby="tab-codons" hidden>
+          <article class="card">
+            <h3>Códons mais frequentes</h3>
+            <div id="codon-chart"></div>
+          </article>
+          <article class="card">
+            <h3>Todos os códons</h3>
+            <div id="codon-table" class="table-scroll tall"></div>
+          </article>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-sequencias" aria-labelledby="tab-sequencias" hidden>
+          <article class="card">
+            <h3>Sequências extraídas</h3>
+            <div id="sequences-table"></div>
+          </article>
+          <article class="card">
+            <h3>Sequências repetidas</h3>
+            <div id="repeats-table"></div>
+          </article>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-proteinas" aria-labelledby="tab-proteinas" hidden>
+          <article class="card">
+            <h3>Proteínas traduzidas</h3>
+            <div id="proteins-table"></div>
+          </article>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-pesquisa" aria-labelledby="tab-pesquisa" hidden>
+          <article class="card">
+            <h3>Pesquisar uma sequência</h3>
+            <form id="search-form" class="search-form">
+              <div class="field">
+                <label for="search-query">Sequência a procurar</label>
+                <input id="search-query" type="text" placeholder="Ex.: ATGGCC" spellcheck="false" autocomplete="off" required>
+              </div>
+              <fieldset class="kind-group">
+                <legend>Procurar em</legend>
+                <label><input type="radio" name="search-kind" value="dna" checked> ADN</label>
+                <label><input type="radio" name="search-kind" value="rna"> ARN</label>
+              </fieldset>
+              <button type="submit" class="btn btn-primary">Pesquisar</button>
+            </form>
+            <div id="search-results" aria-live="polite"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Projeto de PDI · Processamento de DNA · corre localmente em <code>127.0.0.1</code>.</p>
+  </footer>
+
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
